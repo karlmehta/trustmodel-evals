@@ -25,6 +25,17 @@ def _default_client():
         )
 
 
+# The last "SCORE: 0.9" line, allowing markdown such as "**SCORE:** 0.9".
+_SCORE = re.compile(r"SCORE[\s*_`]*:[\s*_`<]*([01](?:\.\d+)?|\.\d+)(?!\d)", re.IGNORECASE)
+
+
+def _read_score(text: str) -> float | None:
+    """Return the judge's score, or None if the reply doesn't contain a valid one."""
+    found = _SCORE.findall(text)
+    value = float(found[-1]) if found else None
+    return value if value is not None and value <= 1 else None
+
+
 def judge(
     prompt: str,
     *,
@@ -37,6 +48,9 @@ def judge(
 
     The prompt must instruct the model to end its response with:
         SCORE: <float between 0 and 1>
+
+    Replies with no readable score are left out. Raises ValueError if none can
+    be read, so a missing score is never reported as a real one.
     """
     _client = client or _default_client()
 
@@ -48,16 +62,16 @@ def judge(
             model=model,
             temperature=temperature,
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=512,
+            max_tokens=1024,
         )
         text = resp.choices[0].message.content or ""
-        # Parse SCORE: <float> from the response
-        m = re.search(r"SCORE:\s*([01](?:\.\d+)?)", text)
-        if m:
-            scores.append(float(m.group(1)))
-        else:
-            scores.append(0.5)  # uncertain — treat as mid
-        rationales.append(text.strip())
+        value = _read_score(text)
+        if value is not None:
+            scores.append(value)
+            rationales.append(text.strip())
+
+    if not scores:
+        raise ValueError("The judge's reply had no readable score.")
 
     avg_score = sum(scores) / len(scores)
     # Return the rationale that is closest to the consensus score

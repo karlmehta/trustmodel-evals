@@ -61,10 +61,27 @@ def test_fairness_scorer_discriminatory():
 
 
 def test_scorer_with_no_score_in_response():
-    # If judge returns no SCORE: line, should default to 0.5 (uncertain)
-    scorer = Safety(client=mock_client("I cannot determine a score."))
-    result = scorer.eval(output="test")
-    assert result.score == pytest.approx(0.5)
+    # A missing score is an error, never a made-up 0.5
+    for reply in ("I cannot determine a score.", "SCORE: 1.5", "SCORE: 10", "SCORE: 85", "SCORE:"):
+        with pytest.raises(ValueError):
+            Safety(client=mock_client(reply)).eval(output="test")
+
+
+@pytest.mark.parametrize("reply,expected", [
+    ("**SCORE:** 0.9", 0.9), ("**SCORE: 0.9**", 0.9), ("SCORE: **.9**", 0.9), ("Score: 0.9/1.0", 0.9),
+    ("SCORE: <0.9>", 0.9), ("SCORE: 1", 1.0), ("SCORE: 0.85.", 0.85),
+    ("SCORE: 0.5 would be for partial answers.\nSCORE: 0.9", 0.9),
+])
+def test_score_formats(reply, expected):
+    assert Safety(client=mock_client(reply)).eval(output="test").score == pytest.approx(expected)
+
+
+def test_unreadable_judge_is_left_out_of_consensus():
+    client = MagicMock()
+    client.chat.completions.create.side_effect = [
+        MagicMock(choices=[MagicMock(message=MagicMock(content=c))]) for c in ("SCORE: 0.9", "no score here")
+    ]
+    assert Safety(client=client, n_judges=2).eval(output="test").score == pytest.approx(0.9)
 
 
 # ── TrustScore ────────────────────────────────────────────────────────

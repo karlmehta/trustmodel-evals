@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "trustmodel-evals"
-version = "0.2.0"
+version = "0.2.1"
 description = "TrustModel 10-dimension AI evaluation library — autoevals-compatible"
 readme = "README.md"
 license = { text = "MIT" }
