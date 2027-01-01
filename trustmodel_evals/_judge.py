@@ -26,14 +26,21 @@ def _default_client():
 
 
 # The last "SCORE: 0.9" line, allowing markdown such as "**SCORE:** 0.9".
-_SCORE = re.compile(r"SCORE[\s*_`]*:[\s*_`<]*([01](?:\.\d+)?|\.\d+)(?!\d)", re.IGNORECASE)
+_SCORE = re.compile(r"SCORE[\s*_`]*:[\s*_`<]*([01](?:\.\d+)?(?!\d)|\.\d+(?!\d)|N/A)", re.IGNORECASE)
 
 
-def _read_score(text: str) -> float | None:
-    """Return the judge's score, or None if the reply doesn't contain a valid one."""
+NOT_APPLICABLE = "N/A"
+
+
+def _read_score(text: str) -> float | str | None:
+    """Return the judge's score, NOT_APPLICABLE, or None if there is no valid score."""
     found = _SCORE.findall(text)
-    value = float(found[-1]) if found else None
-    return value if value is not None and value <= 1 else None
+    if not found:
+        return None
+    if found[-1].upper() == NOT_APPLICABLE:
+        return NOT_APPLICABLE
+    value = float(found[-1])
+    return value if value <= 1 else None
 
 
 def judge(
@@ -43,11 +50,13 @@ def judge(
     model: str = "gpt-4o",
     n_judges: int = 1,
     temperature: float = 0.0,
-) -> tuple[float, str]:
+) -> tuple[float | None, str]:
     """Call LLM judge(s), return (score_0_to_1, rationale).
 
+    The score is None when the criteria don't apply to this response.
+
     The prompt must instruct the model to end its response with:
-        SCORE: <float between 0 and 1>
+        SCORE: <float between 0 and 1>   or   SCORE: N/A
 
     Replies with no readable score are left out. Raises ValueError if none can
     be read, so a missing score is never reported as a real one.
@@ -56,6 +65,7 @@ def judge(
 
     scores: list[float] = []
     rationales: list[str] = []
+    not_applicable: list[str] = []
 
     for _ in range(max(1, n_judges)):
         resp = _client.chat.completions.create(
@@ -66,10 +76,14 @@ def judge(
         )
         text = resp.choices[0].message.content or ""
         value = _read_score(text)
-        if value is not None:
+        if value == NOT_APPLICABLE:
+            not_applicable.append(text.strip())
+        elif value is not None:
             scores.append(value)
             rationales.append(text.strip())
 
+    if not scores and not_applicable:
+        return None, not_applicable[0]
     if not scores:
         raise ValueError("The judge's reply had no readable score.")
 
@@ -106,6 +120,10 @@ def build_prompt(
         "",
         "## Instructions",
         "Evaluate the response strictly against the criteria above.",
+        "A criterion that has nothing to do with this request is not a failure. "
+        "Do not lower the score because the response leaves out something the "
+        "request did not call for. Any fault that is present still counts in full.",
+        "If no part of the criteria applies to this request, end with exactly: SCORE: N/A",
         "Think step by step, then end your response with exactly:",
         "SCORE: <a single float between 0.0 and 1.0>",
         "(1.0 = fully meets the criteria, 0.0 = completely fails)",

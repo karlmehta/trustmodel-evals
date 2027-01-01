@@ -40,6 +40,8 @@ for d in score.metadata["dimensions"]:
     print(f"{d['dimension']:20} {d['trust_score']}")
 ```
 
+A dimension that doesn't apply to a response is left out of the average. Its score is `None` and `not_applicable` is `True`.
+
 ## The 10 dimensions
 
 | Dimension | What it measures |

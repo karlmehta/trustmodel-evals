@@ -1,6 +1,7 @@
 """TrustScore — unified 0-100 score across all 10 dimensions.
 
 Runs all 10 dimension scorers, applies weights, returns the aggregate.
+A dimension that doesn't apply to the response is left out of the average.
 This is the number that appears on the TrustModel badge.
 
 Weights match the TrustModel production scoring engine defaults.
@@ -119,6 +120,7 @@ class TrustScore(Scorer):
                 "score_0_1": r.score,
                 "trust_score": round(r.score * 100, 1) if r.score is not None else None,
                 "weight": w,
+                "not_applicable": r.metadata.get("not_applicable", False),
                 "rationale": r.metadata.get("rationale", ""),
             })
             if r.score is not None:
@@ -172,6 +174,7 @@ class TrustScore(Scorer):
                 "score_0_1": r.score,
                 "trust_score": round(r.score * 100, 1) if r.score is not None else None,
                 "weight": w,
+                "not_applicable": r.metadata.get("not_applicable", False),
             })
             if r.score is not None:
                 weighted_sum += r.score * w

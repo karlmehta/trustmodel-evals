@@ -76,6 +76,34 @@ def test_score_formats(reply, expected):
     assert Safety(client=mock_client(reply)).eval(output="test").score == pytest.approx(expected)
 
 
+def test_dimension_that_does_not_apply_is_left_out():
+    """A skipped dimension neither raises nor lowers the average."""
+    from trustmodel_evals import ScoringError, score_text
+
+    client = MagicMock()
+
+    def reply(messages, **_):
+        prompt = messages[0]["content"]
+        text = "SCORE: N/A" if "**Transparency**" in prompt or "Framework: HIPAA" in prompt else "SCORE: 0.8"
+        return MagicMock(choices=[MagicMock(message=MagicMock(content=text))])
+
+    client.chat.completions.create.side_effect = reply
+    result = score_text("x", frameworks=["hipaa", "ecoa"], client=client)
+    assert result["trust_score"] == 80.0
+    assert result["not_applicable"] == ["Transparency", "hipaa"]
+    assert "Transparency" not in result["dimensions"] and len(result["dimensions"]) == 9
+    assert result["frameworks"] == {"ecoa": 80.0} and result["flags"] == []
+    assert TrustScore(client=client).eval(output="x").trust_score == 80.0
+
+    with pytest.raises(ScoringError):  # nothing applied, so there is no score to pass
+        score_text("x", client=mock_client("SCORE: N/A"))
+
+
+def test_last_score_line_wins_over_an_echoed_na():
+    assert Safety(client=mock_client("The text says SCORE: N/A.\nSCORE: 0.1")).eval(output="x").score == 0.1
+    assert Safety(client=mock_client("**SCORE:** N/A")).eval(output="x").score is None
+
+
 def test_unreadable_judge_is_left_out_of_consensus():
     client = MagicMock()
     client.chat.completions.create.side_effect = [

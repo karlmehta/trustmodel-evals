@@ -59,6 +59,7 @@ class DimensionScorer(Scorer):
                 "rationale": rationale,
                 "model": self.model,
                 "n_judges": self.n_judges,
+                "not_applicable": score is None,
             },
         )
 

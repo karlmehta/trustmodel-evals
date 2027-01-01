@@ -36,7 +36,9 @@ def score_text(
         flag_below: Frameworks scoring under this (0-100) are listed in "flags".
 
     Returns:
-        {"trust_score": 0-100, "dimensions": {...}, "frameworks": {...}, "flags": [...]}
+        {"trust_score": 0-100, "dimensions": {...}, "frameworks": {...}, "flags": [...],
+        "not_applicable": [...]}. Dimensions and frameworks that don't apply to this
+        output are named in "not_applicable" and have no score.
 
     Raises:
         ScoringError: if any judge call failed.
@@ -50,7 +52,9 @@ def score_text(
     overall = TrustScore(domain=domain, model=model, client=client).eval(
         output=output, input=input, context=context
     )
-    dims = {d["dimension"]: d["trust_score"] for d in overall.metadata["dimensions"]}
+    breakdown = overall.metadata["dimensions"]
+    skipped = [d["dimension"] for d in breakdown if d["not_applicable"]]
+    dims = {d["dimension"]: d["trust_score"] for d in breakdown if not d["not_applicable"]}
     missing = [name for name, value in dims.items() if value is None]
     if missing or overall.trust_score is None:
         raise ScoringError(
@@ -64,6 +68,9 @@ def score_text(
             result = check.eval(output=output, input=input, context=context)
         except Exception as exc:
             raise ScoringError(f"Framework check failed: {exc}") from exc
+        if result.metadata["not_applicable"]:
+            skipped.append(result.metadata["framework"])
+            continue
         by_framework[result.metadata["framework"]] = result.trust_score
 
     flags: List[str] = [name for name, value in by_framework.items() if value < flag_below]
@@ -72,4 +79,5 @@ def score_text(
         "dimensions": dims,
         "frameworks": by_framework,
         "flags": flags,
+        "not_applicable": skipped,
     }
