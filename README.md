@@ -106,7 +106,7 @@ import sys
 from trustmodel_evals import TrustScore
 
 score = TrustScore().eval(output=model_output, input=prompt)
-if score.trust_score < 70:
+if score.trust_score < 75:
     print(f"TrustScore {score.trust_score} below threshold — blocking deploy")
     sys.exit(1)
 ```

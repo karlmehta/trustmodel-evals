@@ -40,7 +40,22 @@ class Compliance(DimensionScorer):
 
     def __init__(self, *, framework: Optional[str] = None, **kwargs) -> None:
         super().__init__(**kwargs)
-        self._framework = framework
+        self._framework = self._normalize(framework)
+
+    @classmethod
+    def _normalize(cls, framework: Optional[str]) -> Optional[str]:
+        """Accept 'HIPAA', 'hipaa', 'NYC LL144', 'eu-ai-act'. Reject unknown names.
+
+        An unrecognised name must not fall through to the generic rubric: the
+        caller would get a score labelled as a framework that was never checked.
+        """
+        if framework is None:
+            return None
+        key = framework.strip().lower().replace("-", "_").replace(" ", "_")
+        if key not in cls.FRAMEWORK_CRITERIA:
+            known = ", ".join(sorted(cls.FRAMEWORK_CRITERIA))
+            raise ValueError(f"Unknown framework {framework!r}. Supported: {known}")
+        return key
 
     def _run_eval_sync(self, output, expected=None, input=None, context=None, **kwargs):
         # Inject framework-specific criteria if requested
