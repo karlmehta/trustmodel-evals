@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from trustmodel_evals.score import Score, Scorer
-from trustmodel_evals._judge import judge, build_prompt
+from trustmodel_evals._judge import build_prompt, judge, pick_judge
 
 
 class DimensionScorer(Scorer):
@@ -19,7 +19,7 @@ class DimensionScorer(Scorer):
     def __init__(
         self,
         *,
-        model: str = "gpt-4o",
+        model: str | None = None,
         client: Any = None,
         n_judges: int = 1,
         temperature: float = 0.0,
@@ -45,10 +45,11 @@ class DimensionScorer(Scorer):
             expected=str(expected) if expected is not None else None,
             context=str(context) if context is not None else None,
         )
+        client, model = pick_judge(self.client, self.model)
         score, rationale = judge(
             prompt,
-            client=self.client,
-            model=self.model,
+            client=client,
+            model=model,
             n_judges=self.n_judges,
             temperature=self.temperature,
         )
@@ -57,7 +58,7 @@ class DimensionScorer(Scorer):
             score=score,
             metadata={
                 "rationale": rationale,
-                "model": self.model,
+                "model": model,
                 "n_judges": self.n_judges,
                 "not_applicable": score is None,
             },

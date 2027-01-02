@@ -17,7 +17,7 @@ def score_text(
     *,
     context: Optional[str] = None,
     domain: Optional[str] = None,
-    model: str = "gpt-4o",
+    model: Optional[str] = None,
     client: Any = None,
     flag_below: float = 75,
 ) -> Dict[str, Any]:
@@ -31,8 +31,9 @@ def score_text(
         frameworks: Any of hipaa, ecoa, fcra, nyc_ll144, eu_ai_act, nist_ai_rmf.
         context: Retrieved documents or other reference text for the judge.
         domain: Weight preset: lending, healthcare, hiring or customer_support.
-        model: Judge model.
-        client: OpenAI-compatible client. Defaults to OPENAI_API_KEY.
+        model: Judge model. Defaults to one from the provider whose key is set.
+        client: OpenAI-compatible client. Defaults to OPENAI_API_KEY, ANTHROPIC_API_KEY
+            or ABO_API_KEY, whichever is set first.
         flag_below: Frameworks scoring under this (0-100) are listed in "flags".
 
     Returns:

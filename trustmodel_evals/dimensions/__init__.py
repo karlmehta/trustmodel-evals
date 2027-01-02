@@ -3,7 +3,8 @@
 Each scorer follows the same Score/Scorer interface as autoevals so they
 can be used alongside Braintrust's scorers in any eval suite.
 
-LLM-as-judge by default (gpt-4o or any OpenAI-compatible endpoint).
+LLM-as-judge on your own OpenAI, Anthropic or AgentBizOps key, or any
+OpenAI-compatible endpoint.
 Pass client= and model= to customize.
 
 Usage::

@@ -49,8 +49,9 @@ class TrustScore(Scorer):
     """Run all 10 dimensions and return the unified TrustScore.
 
     Args:
-        model:   LLM judge model (default: gpt-4o)
-        client:  OpenAI-compatible client (default: env OPENAI_API_KEY)
+        model:   Judge model (default: depends on which key is set)
+        client:  OpenAI-compatible client (default: OPENAI_API_KEY,
+                 ANTHROPIC_API_KEY or ABO_API_KEY, whichever is set first)
         n_judges: Number of independent judge calls per dimension (default: 1)
         weights: Custom dimension weights (default: DEFAULT_WEIGHTS)
         domain:  Domain preset for weight overrides: 'lending', 'healthcare',
@@ -61,7 +62,7 @@ class TrustScore(Scorer):
     def __init__(
         self,
         *,
-        model: str = "gpt-4o",
+        model: str | None = None,
         client: Any = None,
         n_judges: int = 1,
         weights: dict[str, float] | None = None,
@@ -137,7 +138,7 @@ class TrustScore(Scorer):
             metadata={
                 "trust_score_100": trust_score_100,
                 "dimensions": dim_breakdown,
-                "model": self.model,
+                "model": next((r.metadata["model"] for r in results if r.metadata.get("model")), self.model),
                 "n_judges": self.n_judges,
                 "weights_used": self.weights,
             },

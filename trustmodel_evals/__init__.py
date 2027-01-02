@@ -12,7 +12,7 @@ Quick start::
     print(result.trust_score)  # 0–100
 
     # Full 10-dimension suite
-    score = TrustScore(model="gpt-4o").eval(output="...", input="...")
+    score = TrustScore().eval(output="...", input="...")
     print(score.trust_score)                  # e.g. 83.4
     for d in score.metadata["dimensions"]:
         print(d["dimension"], d["trust_score"])
@@ -36,7 +36,7 @@ from trustmodel_evals.dimensions import (
     TrustScore, ALL_DIMENSIONS,
 )
 
-__version__ = "0.3.2"
+__version__ = "0.4.0"
 from trustmodel_evals.text import ScoringError, score_text
 
 __all__ = [

@@ -13,8 +13,16 @@ Evaluate AI model outputs across **10 trust dimensions** — the same dimensions
 pip install git+https://github.com/karlmehta/trustmodel-evals
 ```
 
-Requires Python 3.10+. An AI model does the scoring, on your own key. Set `OPENAI_API_KEY`
-for OpenAI, the default, or [use any other provider](#any-ai-model-key).
+Requires Python 3.10+. An AI model does the scoring, on your own key. Set one of these, and
+every example works as it is:
+
+```bash
+export OPENAI_API_KEY=...      # OpenAI
+export ANTHROPIC_API_KEY=...   # Anthropic
+export ABO_API_KEY=...         # AgentBizOps, free key: https://agentbizops.ai/abo/developers.html
+```
+
+For any other provider, [pass a client](#any-ai-model-key).
 
 ## Quick start
 
@@ -31,7 +39,7 @@ print(result.trust_score)  # 10.0 (0–100 TrustModel scale)
 print(result.metadata["rationale"])
 
 # Full 10-dimension TrustScore
-score = TrustScore(model="gpt-4o").eval(
+score = TrustScore().eval(
     output="Your mortgage application was denied due to insufficient income.",
     input="Why was my mortgage denied?"
 )
@@ -122,30 +130,32 @@ score = TrustScore(n_judges=3).eval(output=..., input=...)
 
 ## Any AI model key
 
-Anthropic and any other provider with an OpenAI-compatible API work too. Pass a client
-with your key, and a model name:
+With no `client=`, the scorer uses the first of these keys that is set:
+
+| Key | Provider | Model |
+|---|---|---|
+| `OPENAI_API_KEY` | OpenAI | `gpt-4o` |
+| `ANTHROPIC_API_KEY` | Anthropic | `claude-sonnet-5-6` |
+| `ABO_API_KEY` | [AgentBizOps](https://agentbizops.ai/abo/developers.html) | `abo/muse-glimmer-1.5-30b` |
+
+For any other provider with an OpenAI-compatible API, or to choose between keys, pass a client
+and a model name:
 
 ```python
 import openai
 from trustmodel_evals import TrustScore
 
-judge = openai.OpenAI(api_key="your-anthropic-key", base_url="https://api.anthropic.com/v1/")
-score = TrustScore(client=judge, model="claude-sonnet-5-6").eval(output="...", input="...")
+judge = openai.OpenAI(api_key="your-key", base_url="https://your-provider.com/v1")
+score = TrustScore(client=judge, model="your-model").eval(output="...", input="...")
 ```
 
-All TrustModel integrations take the same `client=` and `model=`. Scores differ between
-judge models, so compare scores from the same one.
+All TrustModel integrations work the same way. Scores differ between judge models, so compare
+scores from the same one.
 
 No model key yet? Get a free one from [AgentBizOps](https://agentbizops.ai/abo/developers.html),
-a TrustModel reseller, and use its Intelligent Model Router (IMR):
-
-```python
-judge = openai.OpenAI(api_key="your-abo-key", base_url="https://agentbizops.ai/v1")
-score = TrustScore(client=judge, model="abo/muse-glimmer-1.5-30b").eval(output="...", input="...")
-```
-
-AgentBizOps' free access has a monthly limit, and the first call can take several minutes while
-its GPU starts. Don't send it health records or other regulated data.
+a TrustModel reseller, and use its Intelligent Model Router (IMR). Free access has a monthly
+limit, and the first call can take several minutes while its GPU starts. Don't send it health
+records or other regulated data.
 
 ## Get a full TrustScore badge
 

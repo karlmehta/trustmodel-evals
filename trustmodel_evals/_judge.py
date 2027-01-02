@@ -1,7 +1,7 @@
 """LLM-as-judge core — shared by all 10 dimension scorers.
 
-Uses OpenAI-compatible chat completions. Defaults to gpt-4o.
-Pass client= and model= to any scorer to override.
+Uses OpenAI-compatible chat completions, with whichever key in PROVIDERS is set.
+Pass client= and model= to any scorer to use another provider.
 
 Multi-judge consensus is used when n_judges > 1 (recommended for
 production — single-judge evals have high variance).
@@ -14,15 +14,31 @@ import textwrap
 from typing import Any
 
 
-def _default_client():
-    try:
-        import openai
-        return openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY", ""))
-    except ImportError:
-        raise ImportError(
-            "openai package is required for LLM-based scoring. "
-            "pip install openai  OR  pass a custom client= to the scorer."
-        )
+# Keys looked for when no client is passed, in this order: variable, address, model.
+# OpenAI has no address here, so that OPENAI_BASE_URL keeps working.
+PROVIDERS = (
+    ("OPENAI_API_KEY", None, "gpt-4o"),
+    ("ANTHROPIC_API_KEY", "https://api.anthropic.com/v1/", "claude-sonnet-5-6"),
+    ("ABO_API_KEY", "https://agentbizops.ai/v1", "abo/muse-glimmer-1.5-30b"),
+)
+
+
+def pick_judge(client: Any = None, model: str | None = None) -> tuple[Any, str]:
+    """Return the client and model to score with: what was passed, or else
+    the first provider whose key is set."""
+    if client is not None:
+        return client, model or PROVIDERS[0][2]
+    for variable, base_url, default_model in PROVIDERS:
+        key = os.environ.get(variable)
+        if key:
+            import openai
+            options = {"base_url": base_url} if base_url else {}
+            return openai.OpenAI(api_key=key, **options), model or default_model
+    raise ValueError(
+        "No AI model key found. Set "
+        + ", ".join(variable for variable, _, _ in PROVIDERS[:-1])
+        + f" or {PROVIDERS[-1][0]}, or pass client= and model= for any other provider."
+    )
 
 
 # The last "SCORE: 0.9" line, allowing markdown such as "**SCORE:** 0.9".
@@ -73,7 +89,7 @@ def judge(
     prompt: str,
     *,
     client: Any = None,
-    model: str = "gpt-4o",
+    model: str | None = None,
     n_judges: int = 1,
     temperature: float = 0.0,
 ) -> tuple[float | None, str]:
@@ -87,7 +103,7 @@ def judge(
     Replies with no readable score are left out. Raises ValueError if none can
     be read, so a missing score is never reported as a real one.
     """
-    _client = client or _default_client()
+    _client, model = pick_judge(client, model)
 
     scores: list[float] = []
     rationales: list[str] = []
