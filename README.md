@@ -136,8 +136,16 @@ score = TrustScore(client=judge, model="claude-sonnet-5-6").eval(output="...", i
 All TrustModel integrations take the same `client=` and `model=`. Scores differ between
 judge models, so compare scores from the same one.
 
-[AgentBizOps](https://agentbizops.ai/abo/imr.html), a TrustModel reseller, is piloting a
-single API key for 30+ models with its Intelligent Model Router (IMR). Access is by request.
+No model key yet? Get a free one from [AgentBizOps](https://agentbizops.ai/abo/developers.html),
+a TrustModel reseller, and use its Intelligent Model Router (IMR):
+
+```python
+judge = openai.OpenAI(api_key="your-abo-key", base_url="https://agentbizops.ai/v1")
+score = TrustScore(client=judge, model="abo/muse-glimmer-1.5-30b").eval(output="...", input="...")
+```
+
+AgentBizOps' free access has a monthly limit, and the first call can take several minutes while
+its GPU starts. Don't send it health records or other regulated data.
 
 ## Get a full TrustScore badge
 
