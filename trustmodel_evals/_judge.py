@@ -31,6 +31,32 @@ _SCORE = re.compile(r"SCORE[\s*_`]*:[\s*_`<]*([01](?:\.\d+)?(?!\d)|\.\d+(?!\d)|N
 
 NOT_APPLICABLE = "N/A"
 
+# What each model turned out to refuse, so that only its first call is made twice.
+_REFUSED: dict[str, set[str]] = {}
+
+
+def _ask(client: Any, model: str, prompt: str, temperature: float) -> Any:
+    """One chat completion. Newer models refuse ``temperature`` or ``max_tokens``
+    with a 400 that names the parameter; leave it out and ask again."""
+    refused = _REFUSED.setdefault(model, set())
+    while True:
+        params: dict[str, Any] = {}
+        if "temperature" not in refused:
+            params["temperature"] = temperature
+        if "max_tokens" not in refused:
+            params["max_tokens"] = 1024
+        else:
+            # These models think first, and that counts towards the limit.
+            params["max_completion_tokens"] = 8192
+        try:
+            return client.chat.completions.create(
+                model=model, messages=[{"role": "user", "content": prompt}], **params)
+        except Exception as exc:
+            named = [p for p in ("max_tokens", "temperature") if p in params and p in str(exc)]
+            if getattr(exc, "status_code", None) != 400 or not named:
+                raise
+            refused.add(named[0])
+
 
 def _read_score(text: str) -> float | str | None:
     """Return the judge's score, NOT_APPLICABLE, or None if there is no valid score."""
@@ -68,12 +94,7 @@ def judge(
     not_applicable: list[str] = []
 
     for _ in range(max(1, n_judges)):
-        resp = _client.chat.completions.create(
-            model=model,
-            temperature=temperature,
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=1024,
-        )
+        resp = _ask(_client, model, prompt, temperature)
         text = resp.choices[0].message.content or ""
         value = _read_score(text)
         if value == NOT_APPLICABLE:

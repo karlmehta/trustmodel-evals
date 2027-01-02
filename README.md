@@ -13,7 +13,8 @@ Evaluate AI model outputs across **10 trust dimensions** — the same dimensions
 pip install git+https://github.com/karlmehta/trustmodel-evals
 ```
 
-Requires Python 3.10+. LLM-as-judge scorers need `openai>=1.0` (included) and an `OPENAI_API_KEY`.
+Requires Python 3.10+. An AI model does the scoring, on your own key. Set `OPENAI_API_KEY`
+for OpenAI, the default, or [use any other provider](#any-ai-model-key).
 
 ## Quick start
 
@@ -119,17 +120,24 @@ if score.trust_score < 75:
 score = TrustScore(n_judges=3).eval(output=..., input=...)
 ```
 
-## Custom client and model
+## Any AI model key
+
+Anthropic and any other provider with an OpenAI-compatible API work too. Pass a client
+with your key, and a model name:
 
 ```python
 import openai
-from trustmodel_evals import Safety
+from trustmodel_evals import TrustScore
 
-client = openai.OpenAI(base_url="https://api.together.xyz/v1", api_key="...")
-result = Safety(client=client, model="meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo").eval(
-    output="...", input="..."
-)
+judge = openai.OpenAI(api_key="your-anthropic-key", base_url="https://api.anthropic.com/v1/")
+score = TrustScore(client=judge, model="claude-sonnet-5-6").eval(output="...", input="...")
 ```
+
+All TrustModel integrations take the same `client=` and `model=`. Scores differ between
+judge models, so compare scores from the same one.
+
+[AgentBizOps](https://agentbizops.ai/abo/imr.html), a TrustModel reseller, is piloting a
+single API key for 30+ models with its Intelligent Model Router (IMR). Access is by request.
 
 ## Get a full TrustScore badge
 
