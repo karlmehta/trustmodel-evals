@@ -36,7 +36,7 @@ from trustmodel_evals.dimensions import (
     TrustScore, ALL_DIMENSIONS,
 )
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 from trustmodel_evals.text import ScoringError, score_text
 
 __all__ = [

@@ -92,6 +92,7 @@ def judge(
     scores: list[float] = []
     rationales: list[str] = []
     not_applicable: list[str] = []
+    cut_off = False
 
     for _ in range(max(1, n_judges)):
         resp = _ask(_client, model, prompt, temperature)
@@ -102,9 +103,13 @@ def judge(
         elif value is not None:
             scores.append(value)
             rationales.append(text.strip())
+        elif getattr(resp.choices[0], "finish_reason", None) == "length":
+            cut_off = True
 
     if not scores and not_applicable:
         return None, not_applicable[0]
+    if not scores and cut_off:
+        raise ValueError("The judge's reply hit its token limit before giving a score.")
     if not scores:
         raise ValueError("The judge's reply had no readable score.")
 

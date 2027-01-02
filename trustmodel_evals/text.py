@@ -57,9 +57,11 @@ def score_text(
     dims = {d["dimension"]: d["trust_score"] for d in breakdown if not d["not_applicable"]}
     missing = [name for name, value in dims.items() if value is None]
     if missing or overall.trust_score is None:
+        reasons = dict.fromkeys(d["error"] for d in breakdown if d["error"])
         raise ScoringError(
             f"No score for: {', '.join(missing) or 'all dimensions'}. "
-            "Check OPENAI_API_KEY, or pass client=."
+            + (f"Reason: {' | '.join(reasons)}" if reasons
+               else "None of the dimensions applied to this output.")
         )
 
     by_framework: Dict[str, float] = {}

@@ -122,6 +122,7 @@ class TrustScore(Scorer):
                 "weight": w,
                 "not_applicable": r.metadata.get("not_applicable", False),
                 "rationale": r.metadata.get("rationale", ""),
+                "error": r.metadata.get("error"),
             })
             if r.score is not None:
                 weighted_sum += r.score * w
