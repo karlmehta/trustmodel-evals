@@ -2,7 +2,6 @@
 
 **TrustModel 10-dimension AI evaluation library.** Drop-in compatible with [braintrustdata/autoevals](https://github.com/braintrustdata/autoevals).
 
-[![PyPI](https://img.shields.io/pypi/v/trustmodel-evals)](https://pypi.org/project/trustmodel-evals/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![TrustScore](https://trustmodel.ai/badge/trustmodel-evals.svg)](https://trustmodel.ai/agents/trustmodel-evals)
 
@@ -11,7 +10,7 @@ Evaluate AI model outputs across **10 trust dimensions** — the same dimensions
 ## Install
 
 ```bash
-pip install trustmodel-evals
+pip install git+https://github.com/karlmehta/trustmodel-evals
 ```
 
 Requires Python 3.10+. LLM-as-judge scorers need `openai>=1.0` (included) and an `OPENAI_API_KEY`.
